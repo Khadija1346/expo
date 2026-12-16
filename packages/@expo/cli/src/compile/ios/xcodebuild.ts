@@ -31,7 +31,7 @@ export function getXcodeBuildArgs(
 
 export async function buildAsync(
   projectRoot: string,
-  props: Pick<BuildProps, 'xcodeProject' | 'configuration' | 'scheme' | 'buildCache'>
+  props: Pick<BuildProps, 'xcodeProject' | 'configuration' | 'scheme' | 'buildCache' | 'port'>
 ): Promise<void> {
   await removeExtendedAttributesAsync(projectRoot);
   const resultBundlePath = createTempFilePath('build.xcresult');
@@ -41,6 +41,7 @@ export async function buildAsync(
       [
         ...getXcodeBuildArgs(props),
         ...(props.buildCache ? [] : ['clean', 'build', 'COMPILATION_CACHE_ENABLE_CACHING=NO']),
+        ...(props.port ? [`RCT_METRO_PORT=${props.port}`] : []),
         '-resultBundlePath',
         resultBundlePath,
       ],

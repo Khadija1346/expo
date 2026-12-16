@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import { canResolveDevClient } from '../start/detectDevClient';
 import { ensureDirectory, maybeRealpathSync } from '../utils/dir';
 import { CommandError } from '../utils/errors';
 import type { EnvironmentMode } from '../utils/nodeEnv';
@@ -23,6 +24,7 @@ export type Options = {
   'output-dir'?: string;
   'output-type'?: string;
   'no-build-cache'?: boolean;
+  port?: string;
 };
 
 export type ResolvedOptions = {
@@ -30,6 +32,7 @@ export type ResolvedOptions = {
   outputDir?: string;
   outputType: OutputType;
   buildCache: boolean;
+  port?: number;
 };
 
 export function resolveOptions(platform: Platform, options: Options): ResolvedOptions {
@@ -58,7 +61,36 @@ export function resolveOptions(platform: Platform, options: Options): ResolvedOp
     outputDir: options['output-dir'],
     outputType,
     buildCache: !options['no-build-cache'],
+    port: resolvePort(mode, options.port),
   };
+}
+
+function resolvePort(mode: EnvironmentMode, port?: string): number | undefined {
+  if (port !== undefined && mode === 'production') {
+    throw new CommandError(
+      'BAD_ARGS',
+      `The --port option only applies to development builds. Build with --dev, or omit --port.`
+    );
+  }
+  const envPort = mode === 'development' ? process.env.RCT_METRO_PORT || undefined : undefined;
+  const value = port ?? envPort;
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65_535) {
+    const source = port !== undefined ? 'option: --port' : 'RCT_METRO_PORT:';
+    throw new CommandError('BAD_ARGS', `Invalid ${source} ${value}. Use a port from 1 to 65535.`);
+  }
+  return Number(value);
+}
+
+export function assertPortApplies(projectRoot: string, port?: string): void {
+  if (port !== undefined && canResolveDevClient(projectRoot)) {
+    throw new CommandError(
+      'BAD_ARGS',
+      `The --port option has no effect in apps with expo-dev-client, since the dev launcher picks the dev server. Omit --port.`
+    );
+  }
 }
 
 export function resolveOutputDir(projectRoot: string, outputDir?: string): string | undefined {
