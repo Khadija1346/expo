@@ -1,5 +1,11 @@
 # Changelog
 
+## 58.2.1
+
+### Patch Changes
+
+- [Android] Fix a list below an `RNHostView` not scrolling in a Material bottom sheet, such as a `react-native-screens` form sheet. ([#55719](https://github.com/expo/expo/pull/55719) by [@nishan-agent](https://github.com/nishan-agent))
+
 ## 58.2.0
 
 ### Minor Changes
